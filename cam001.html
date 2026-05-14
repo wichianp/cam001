@@ -1,0 +1,3008 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <title>ระบบลงเวลา (Professional Design)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Font & Icons -->
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script>
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycby46XMPyPBIXOIeIAUY6CL4iShvFr1aE8y8zj3pml-8W2cdmf2IvFcc_DA69oonlqLP/exec";
+    async function gasCall(action, payload) {
+      const res = await fetch(GAS_API_URL, {
+        method: "POST",
+        body: JSON.stringify({ action, payload: payload || {} })
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || "GAS error");
+      return json.data;
+    }
+  </script>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+    :root {
+      --primary-color: #0069d9;
+      --success-color: #28a745;
+      --danger-color: #dc3545;
+      --warning-color: #ffc107;
+      --bg-color: #f4f7fb;
+      --card-bg-color: #ffffff;
+      --text-primary: #212529;
+      --text-secondary: #6c757d;
+      --border-color: #dee2e6;
+      --shadow-soft: 0 10px 30px rgba(15, 23, 42, 0.08);
+      --radius: 14px;
+    }
+
+    * {
+      font-family: 'Sarabun', system-ui, -apple-system, Segoe UI, Roboto, Arial, Helvetica, sans-serif;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #ffffff;
+      background-image:
+        linear-gradient(rgba(0, 0, 0, 0.1) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 0, 0, 0.1) 1px, transparent 1px);
+      background-size: 20px 20px;
+      margin: 0;
+      min-height: 100vh;
+      padding-top: 70px; 
+    }
+    
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: rgba(248, 250, 252, 0.82);
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    /* === Navbar === */
+    .navbar-custom {
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+      position: fixed;
+      top: 0; left: 0; width: 100%;
+      z-index: 1000;
+    }
+
+    .navbar-custom .navbar-brand {
+      color: var(--primary-color);
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .navbar-custom .navbar-brand i {
+      font-size: 1.2rem;
+    }
+
+    .navbar-custom .btn-custom {
+      background-color: var(--primary-color);
+      color: white;
+      border: none;
+      border-radius: 999px;
+      font-weight: 600;
+      padding: 0.45rem 1.1rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.95rem;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, opacity 0.2s ease;
+      box-shadow: 0 6px 14px rgba(0,105,217,0.25);
+    }
+
+    .navbar-custom .btn-custom:hover {
+      opacity: 0.9;
+      transform: translateY(-1px);
+      box-shadow: 0 8px 18px rgba(0,105,217,0.35);
+    }
+
+    .navbar-toggler {
+      border-color: var(--border-color);
+    }
+
+    .navbar-toggler-icon {
+      background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba(0,105,217,0.8)' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+    }
+
+    /* === Layout หลัก === */
+    main.app-wrapper {
+      padding: 1.25rem 0.75rem 2rem;
+    }
+
+    .app-grid-container {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 1.75rem;
+      max-width: 1150px;
+      margin: 0 auto;
+      animation: fadeIn 0.45s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .card-panel {
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      border-radius: var(--radius);
+      padding: 1.75rem 1.75rem 1.5rem;
+      box-shadow: var(--shadow-soft);
+      border: 1px solid rgba(226, 232, 240, 0.85);
+      display: flex;
+      flex-direction: column;
+      gap: 1.4rem;
+    }
+
+    .section-title {
+      margin-bottom: 0.75rem;
+    }
+
+    .section-title h2 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--primary-color);
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin: 0 0 0.35rem 0;
+    }
+
+    .section-title p {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+    }
+
+    .section-title hr {
+      margin-top: 0.75rem;
+      margin-bottom: 0;
+      border: none;
+      border-bottom: 2px solid rgba(0, 105, 217, 0.12);
+    }
+
+    /* === Form area === */
+    .form-step-label {
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.98rem;
+      color: var(--text-primary);
+    }
+
+    .form-step-label span.step-number {
+      width: 24px; height: 24px;
+      border-radius: 999px;
+      background: rgba(0, 105, 217, 0.08);
+      color: var(--primary-color);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .choice-button {
+      padding: 0.65rem 0.8rem;
+      border: 1px solid var(--border-color);
+      border-radius: 999px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      font-family: 'Sarabun', sans-serif;
+      background-color: #f8fafc;
+      color: var(--text-secondary);
+      min-height: 44px;
+    }
+
+    .choice-button i {
+      font-size: 0.95rem;
+    }
+
+    .choice-button:hover {
+      border-color: var(--primary-color);
+      color: var(--primary-color);
+      background-color: #eff6ff;
+    }
+
+    .choice-button.active,
+    .choice-button.selected {
+      color: white;
+      border-color: transparent;
+      box-shadow: 0 6px 14px rgba(15, 23, 42, 0.18);
+    }
+
+    #mode-in.active {
+      background-color: var(--success-color);
+    }
+
+    #mode-out.active {
+      background-color: var(--danger-color);
+    }
+
+    .location-button[data-value="ปฎิบัติงานในโรงเรียน"].selected {
+      background-color: var(--success-color);
+    }
+
+    .location-button[data-value="ปฎิบัติงานนอกโรงเรียน"].selected {
+      background-color: var(--warning-color);
+      color: #1f2933;
+      box-shadow: 0 6px 14px rgba(245, 158, 11, 0.4);
+    }
+
+    .mode-buttons,
+    .location-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+
+    select,
+    input[type="text"] {
+      width: 90%;
+      padding: 0.65rem 0.9rem;
+      font-size: 0.96rem;
+      border: 1px solid var(--border-color);
+      border-radius: 999px;
+      background-color: #ffffff;
+      color: var(--text-primary);
+      font-family: 'Sarabun', sans-serif;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+    }
+
+    select:focus,
+    input[type="text"]:focus {
+      outline: none;
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 3px rgba(0,105,217,0.18);
+      background-color: #f9fbff;
+    }
+
+    .position-relative .dropdown-menu {
+      border-radius: 12px;
+      padding: 0.25rem 0;
+      border-color: rgba(226, 232, 240, 0.95);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* === Info box === */
+    .info-box {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      background-color: rgba(241, 245, 249, 0.7);
+      border-radius: var(--radius);
+      padding: 0.9rem 0.95rem;
+      border: 1px dashed rgba(148, 163, 184, 0.7);
+    }
+
+    .info-box p {
+      margin: 0.15rem 0;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .info-box i {
+      color: var(--primary-color);
+      font-size: 0.95rem;
+      width: 18px;
+      text-align: center;
+    }
+
+    .info-box strong {
+      color: var(--text-primary);
+      margin-right: 0.25rem;
+    }
+
+    /* === Action buttons === */
+    .action-button {
+      width: 100%;
+      padding: 0.8rem 0.95rem;
+      border: none;
+      border-radius: 999px;
+      font-size: 1rem;
+      font-weight: 600;
+      color: white;
+      cursor: pointer;
+      transition: opacity 0.2s ease, transform 0.1s ease, box-shadow 0.1s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.55rem;
+      font-family: 'Sarabun', sans-serif;
+      min-height: 46px;
+    }
+
+    .action-button:hover:enabled {
+      opacity: 0.92;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 12px rgba(15, 23, 42, 0.16);
+    }
+
+    #snap {
+      background-color: var(--primary-color);
+    }
+
+    #retake {
+      background-color: var(--warning-color);
+      color: #1f2933;
+    }
+
+    #submit {
+      background-color: var(--success-color);
+      font-size: 1.02rem;
+      padding-block: 0.9rem;
+      margin-top: 0.25rem;
+    }
+
+    /* ปุ่มสลับกล้อง */
+    #switchCamera {
+      background-color: #6c757d;
+    }
+
+    /* === Clock & Camera === */
+    .clock-display {
+      text-align: center;
+    }
+
+    #current-time-large {
+      font-size: 3.3rem;
+      font-weight: 700;
+      color: var(--primary-color);
+      letter-spacing: 0.03em;
+    }
+
+    #current-date-small {
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+      margin-top: 0.25rem;
+    }
+
+    .camera-section {
+      margin-top: 1.2rem;
+    }
+
+    video,
+    canvas {
+      width: 100%;
+      height: auto;
+      min-height: 250px;
+      border-radius: calc(var(--radius) - 2px);
+      background-color: #e9ecef;
+      object-fit: cover;
+      border: 1px solid var(--border-color);
+      transform: scaleX(1);
+    }
+
+    .camera-buttons {
+      display: flex;
+      gap: 0.75rem;
+      margin-top: 0.8rem;
+    }
+
+    /* === Spinner Overlay === */
+    .spinner-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(248, 250, 252, 0.8);
+      backdrop-filter: blur(5px);
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .spinner-overlay.show {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .spinner-overlay i {
+      font-size: 3rem;
+      color: var(--primary-color);
+      animation: spin 1s linear infinite;
+    }
+
+    .spinner-overlay span {
+      margin-top: 0.75rem;
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+
+    /* === Name Picker Enhanced === */
+    #nameDropdown .item {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.45rem 0.8rem;
+      cursor: pointer;
+      font-size: 0.92rem;
+    }
+
+    #nameDropdown .item:hover,
+    #nameDropdown .item.active {
+      background: #f1f5ff;
+    }
+
+    #nameDropdown .name {
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .pin-btn {
+      margin-left: auto;
+      border: none;
+      background: transparent;
+      font-size: 0.95rem;
+      color: #9ca3af;
+      padding: 0.15rem;
+    }
+
+    .pin-btn.pinned {
+      color: #f59e0b;
+    }
+
+    mark {
+      background: #ffe9a8;
+      padding: 0 0.12rem;
+      border-radius: 0.18rem;
+    }
+
+    .chip {
+      border: 1px solid var(--border-color);
+      border-radius: 999px;
+      padding: 0.25rem 0.7rem;
+      background: #ffffff;
+      font-size: 0.86rem;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .chip:hover {
+      border-color: var(--primary-color);
+      color: var(--primary-color);
+      background: #eff6ff;
+    }
+
+    #quickChips {
+      row-gap: 0.4rem;
+    }
+
+    /* ========== RESPONSIVE ========== */
+    @media (max-width: 991.98px) {
+      main.app-wrapper {
+        padding-inline: 0.75rem;
+        padding-top: 1.4rem;
+      }
+
+      .app-grid-container {
+        grid-template-columns: 1fr;
+      }
+
+      .action-column {
+        order: -1;
+      }
+
+      #current-time-large {
+        font-size: 2.7rem;
+      }
+    }
+
+    @media (max-width: 576px) {
+      body {
+        padding-top: 64px;
+      }
+
+      .card-panel {
+        padding: 1.3rem 1.2rem 1.1rem;
+      }
+
+      .section-title h2 {
+        font-size: 1.1rem;
+      }
+
+      .form-step-label {
+        font-size: 0.9rem;
+      }
+
+      #current-time-large {
+        font-size: 2.3rem;
+      }
+
+      #current-date-small {
+        font-size: 0.85rem;
+      }
+
+      .mode-buttons,
+      .location-options {
+        grid-template-columns: 1fr;
+      }
+
+      .camera-buttons {
+        flex-direction: column;
+      }
+
+      .navbar-custom .btn-custom {
+        padding: 0.35rem 0.9rem;
+        font-size: 0.85rem;
+      }
+
+      video,
+      canvas {
+        min-height: 220px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg navbar-custom">
+    <div class="container-fluid">
+      <a class="navbar-brand" href="#">
+        <i class="fas fa-fingerprint"></i>
+        <span>ระบบลงเวลา</span>
+      </a>
+      <button
+        class="navbar-toggler"
+        type="button"
+        data-bs-toggle="collapse"
+        data-bs-target="#navbarNav"
+        aria-controls="navbarNav"
+        aria-expanded="false"
+        aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav ms-auto align-items-lg-center">
+          <li class="nav-item">
+            <button class="btn btn-custom" type="button" onclick="verifyAdminCode()">
+              <i class="fas fa-list-alt"></i>
+              <span>Admin</span>
+            </button>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Spinner -->
+  <div id="loadingSpinner" class="spinner-overlay">
+    <i class="fas fa-spinner"></i>
+    <span>กำลังประมวลผล กรุณารอสักครู่...</span>
+  </div>
+
+  <main class="app-wrapper">
+    <!-- Main App -->
+    <div class="app-grid-container" id="mainAppContainer">
+      <!-- CAMERA & CLOCK -->
+      <section class="card-panel action-column">
+        <div class="clock-display">
+          <div id="current-time-large"></div>
+          <div id="current-date-small"></div>
+        </div>
+
+        <div class="camera-section">
+          <video id="video" autoplay playsinline muted></video>
+          <canvas id="canvas" style="display: none;"></canvas>
+
+          <div class="camera-buttons">
+            <button id="snap" type="button" class="action-button">
+              <i class="fas fa-camera"></i> ถ่ายภาพ
+            </button>
+            <button id="retake" type="button" class="action-button" style="display: none;">
+              <i class="fas fa-redo-alt"></i> ถ่ายใหม่
+            </button>
+            <!-- ปุ่มสลับกล้อง -->
+            <button id="switchCamera" type="button" class="action-button">
+              <i class="fas fa-sync-alt"></i> สลับกล้อง
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- FORM -->
+      <section class="card-panel form-column">
+        <div class="section-title">
+          <h2>
+            <i class="fas fa-list-check"></i>
+            ขั้นตอนการลงเวลา
+          </h2>
+        </div>
+
+        <!-- Step 1: Mode -->
+        <div>
+          <label class="form-step-label">
+            <span class="step-number">1</span>
+            <span>เลือกโหมดการลงเวลา</span>
+          </label>
+          <div class="mode-buttons">
+            <button id="mode-in" data-mode="in" type="button" class="choice-button">
+              <i class="fas fa-sign-in-alt"></i> เข้างาน
+            </button>
+            <button id="mode-out" data-mode="out" type="button" class="choice-button">
+              <i class="fas fa-sign-out-alt"></i> ออกงาน
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 2: Name (Searchable) -->
+        <div>
+          <label for="nameSearch" class="form-step-label">
+            <span class="step-number">2</span>
+            <span>เลือกชื่อ-สกุล</span>
+          </label>
+
+          <div id="quickChips" class="d-flex flex-wrap gap-2 mb-2"></div>
+
+          <div class="position-relative">
+            <input
+              id="nameSearch"
+              type="text"
+              class="form-control"
+              autocomplete="off"
+              placeholder="พิมพ์เพื่อค้นหา เช่น ชื่อ หรือ นามสกุล">
+            <div
+              id="nameDropdown"
+              class="dropdown-menu show w-100 shadow-sm"
+              style="max-height:280px; overflow:auto; display:none;">
+            </div>
+          </div>
+
+          <select id="name" class="form-select mt-2" style="display:none;">
+            <option value="" disabled selected>-- กรุณาเลือก --</option>
+          </select>
+        </div>
+
+        <!-- Step 3: Location -->
+        <div id="locationSection" class="hidden">
+          <label class="form-step-label">
+            <span class="step-number">3</span>
+            <span>สถานที่ปฏิบัติงาน</span>
+          </label>
+          <div class="location-options">
+            <button
+              type="button"
+              class="location-button choice-button"
+              data-value="ปฎิบัติงานในโรงเรียน">
+              <i class="fas fa-desktop"></i> ในโรงเรียน
+            </button>
+            <button
+              type="button"
+              class="location-button choice-button"
+              data-value="ปฎิบัติงานนอกโรงเรียน">
+              <i class="fas fa-car-alt"></i> นอกโรงเรียน
+            </button>
+          </div>
+        </div>
+
+        <!-- Info -->
+        <div class="info-box mt-1">
+          <p>
+            <i class="fas fa-calendar-alt"></i>
+            <strong>วันที่</strong> <span id="infoDate">--</span>
+          </p>
+          <p>
+            <i class="fas fa-map-marker-alt"></i>
+            <strong>พิกัด GPS</strong>
+            <span id="lat">--</span>, <span id="lng">--</span>
+          </p>
+        </div>
+
+        <!-- Submit -->
+        <div class="mt-auto pt-1">
+          <button id="submit" type="button" class="action-button">
+            <i class="fas fa-paper-plane"></i> บันทึกเวลา
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <!-- DATA TABLE (ADMIN) -->
+    <section
+      id="dataTableContainer"
+      class="card mt-4"
+      style="display: none; max-width: 100%; margin-inline: auto; padding: 1rem 1.25rem;">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+          <h5 class="mb-0 d-flex align-items-center gap-2">
+            <i class="fas fa-database text-primary"></i>
+            <span>ข้อมูลการลงเวลา</span>
+          </h5>
+          <button class="btn btn-outline-danger btn-sm rounded-pill" type="button" onclick="logoutAdmin()">
+            <i class="fas fa-sign-out-alt"></i> ออกจากระบบ
+          </button>
+        </div>
+        
+<!-- data -->
+
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+
+    <!-- SweetAlert & Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --primary-color: #007bff;
+            --success-color: #28a745;
+            --warning-color: #ffc107;
+            --danger-color: #dc3545;
+            --info-color: #17a2b8;
+            --purple-color: #6f42c1;
+            --late-color: #fd7e14;
+            --checked-in-color: #20c997;
+
+            --light-color: #f5f7fb;
+            --white-color: #ffffff;
+            --dark-color: #222b45;
+            --secondary-text-color: #6c757d;
+            --border-color: #e0e6ed;
+
+            --border-radius: 14px;
+            --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+            --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.12);
+        }
+
+        * { box-sizing: border-box; }
+        .container {
+            max-width: 1700px;
+            margin: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        h1, h2, h3 { margin: 0; font-weight: 700; }
+
+        .card {
+            background: var(--white-color);
+            border-radius: var(--border-radius);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            padding: 24px;
+            box-shadow: var(--shadow-sm);
+            transition: box-shadow 0.25s ease, transform 0.25s ease, border-color 0.25s ease;
+        }
+        .card:hover {
+            transform: translateY(-3px);
+            border-color: rgba(148, 163, 184, 0.6);
+            box-shadow: var(--shadow-md);
+        }
+
+        @media (max-width: 768px) {
+            body { padding: 8px; }
+            .card { padding: 16px; }
+        }
+
+        /* ---------- Header & Filters ---------- */
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .page-header-left {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .page-header h1 {
+            font-size: 2.1rem;
+            letter-spacing: 0.02em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .page-header h1 i {
+            color: var(--primary-color);
+            background: rgba(0, 123, 255, 0.12);
+            padding: 10px;
+            border-radius: 12px;
+        }
+        .page-header-subtitle {
+            font-size: 0.95rem;
+            color: var(--secondary-text-color);
+        }
+
+        .filters-container {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+            padding: 10px 14px;
+            background-color: var(--white-color);
+            border-radius: 999px;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+        }
+        .filters-container label {
+            color: var(--secondary-text-color);
+            font-size: 1rem;
+        }
+        .filters-container input[type="date"],
+        .filters-container select {
+            padding: 9px 13px;
+            border: 1px solid var(--border-color);
+            border-radius: 999px;
+            font-size: 0.95rem;
+            font-family: 'Sarabun', sans-serif;
+            background-color: #f9fafb;
+            color: var(--dark-color);
+            transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+            outline: none;
+        }
+        .filters-container input[type="date"]:focus,
+        .filters-container select:focus {
+            border-color: var(--primary-color);
+            background-color: #ffffff;
+            box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.15);
+        }
+
+        .btn {
+            padding: 9px 18px;
+            border: none;
+            border-radius: 999px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.18s ease-in-out;
+            color: #ffffff;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: linear-gradient(135deg, #007bff, #0056d6);
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
+            font-family: 'Sarabun', sans-serif;
+            white-space: nowrap;
+        }
+        .btn i { font-size: 0.9rem; }
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 24px rgba(37, 99, 235, 0.32);
+            opacity: 0.95;
+        }
+        .btn:active {
+            transform: translateY(0);
+            box-shadow: var(--shadow-sm);
+        }
+        .btn.btn-secondary {
+            background: #64748b;
+            box-shadow: 0 6px 16px rgba(100, 116, 139, 0.25);
+        }
+        .btn.btn-print {
+            background: linear-gradient(135deg, #0ea5e9, #0284c7);
+            box-shadow: 0 6px 16px rgba(14, 165, 233, 0.28);
+        }
+        .btn.btn-success {
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+            box-shadow: 0 6px 16px rgba(22, 163, 74, 0.28);
+        }
+        .btn.btn-danger {
+            background: linear-gradient(135deg, #ef4444, #b91c1c);
+            box-shadow: 0 6px 16px rgba(248, 113, 113, 0.28);
+        }
+
+        /* ---------- Summary Cards ---------- */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 18px;
+        }
+        .summary-card {
+            position: relative;
+            padding: 18px 18px 16px 18px;
+            border-radius: 18px;
+            color: #ffffff;
+            border: none;
+            overflow: hidden;
+            isolation: isolate;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .summary-card::after {
+            content: '';
+            position: absolute;
+            width: 140px;
+            height: 140px;
+            border-radius: 999px;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.25), transparent 70%);
+            top: -40px;
+            right: -30px;
+            z-index: 1;
+        }
+        .summary-card .card-content { position: relative; z-index: 2; }
+        .summary-card .card-content h3 { font-size: 2.2rem; margin-bottom: 2px; }
+        .summary-card .card-content p { margin: 0; font-size: 0.98rem; opacity: 0.9; }
+        .summary-card .card-sub { font-size: 0.78rem; opacity: 0.8; }
+
+        .summary-card .icon-wrapper {
+            position: absolute;
+            right: 14px;
+            bottom: 8px;
+            z-index: 0;
+        }
+        .summary-card .icon-wrapper i {
+            font-size: 3.6rem;
+            color: rgba(255, 255, 255, 0.25);
+            transition: transform 0.3s ease;
+        }
+        .summary-card:hover .icon-wrapper i {
+            transform: translateY(-4px) rotate(-6deg);
+        }
+
+        .summary-card.total      { background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); }
+        .summary-card.checked-in { background: linear-gradient(135deg, var(--checked-in-color) 0%, #0ea5e9 100%); }
+        .summary-card.late       { background: linear-gradient(135deg, var(--late-color) 0%, var(--warning-color) 100%); }
+        .summary-card.present    { background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%); }
+        .summary-card.leave      { background: linear-gradient(135deg, #facc15 0%, #eab308 100%); color: #1f2933; }
+        .summary-card.absent     { background: linear-gradient(135deg, #f97373 0%, #b91c1c 100%); }
+        .summary-card.onsite     { background: linear-gradient(135deg, #0ea5e9 0%, #0369a1 100%); }
+        .summary-card.offsite    { background: linear-gradient(135deg, #a855f7 0%, #7c3aed 100%); }
+
+        /* ---------- Layout ---------- */
+        .dashboard-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1.9fr) minmax(320px, 0.9fr);
+            gap: 24px;
+            align-items: flex-start;
+        }
+        .main-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+        .sidebar-panel .card { position: sticky; top: 18px; }
+
+        .section-header {
+            font-size: 1.3rem;
+            margin-bottom: 14px;
+            padding-bottom: 12px;
+            border-bottom: 1px dashed var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .section-header-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .section-header-title i {
+            padding: 8px;
+            border-radius: 999px;
+            background: #eff6ff;
+            color: #2563eb;
+        }
+
+        .section-header .fa-list-check { color: var(--success-color); background: #ecfdf3; }
+        .section-header .fa-user-slash { color: var(--danger-color); background: #fef2f2; }
+        .section-header .fa-chart-pie  { color: var(--primary-color); background: #eff6ff; }
+        .section-header .fa-history    { color: var(--info-color); background: #e0f2fe; }
+        .section-header .fa-users-cog  { color: #6366f1; background: #eef2ff; }
+
+        /* ---------- NEW: Dual list layout ---------- */
+        .dual-list-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+            gap: 18px;
+        }
+        .dual-list-card {
+            border-radius: 16px;
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            background: #ffffff;
+            padding: 18px 18px 14px 18px;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .dual-list-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 6px;
+        }
+        .dual-list-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .dual-list-title i {
+            padding: 6px;
+            border-radius: 999px;
+            font-size: 0.9rem;
+        }
+        .dual-list-title-main {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+        .dual-list-title-sub {
+            font-size: 0.8rem;
+            color: var(--secondary-text-color);
+        }
+        .dual-list-badge {
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            background: #f1f5f9;
+            color: #475569;
+        }
+
+        .dual-list-card--checked-in .dual-list-title i {
+            background: #ecfdf3;
+            color: #16a34a;
+        }
+        .dual-list-card--missing .dual-list-title i {
+            background: #fef2f2;
+            color: #ef4444;
+        }
+
+        .dual-list-filter {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+            color: var(--secondary-text-color);
+        }
+        .dual-list-filter select {
+            padding: 6px 10px;
+            border-radius: 999px;
+            border: 1px solid var(--border-color);
+            font-size: 0.85rem;
+            background: #f9fafb;
+            font-family: 'Sarabun', sans-serif;
+        }
+        .dual-list-filter label {
+            font-size: 0.85rem;
+        }
+
+        /* ---------- Tables & Badges ---------- */
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+        }
+        .modern-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .modern-table th,
+        .modern-table td {
+            padding: 12px 14px;
+            text-align: left;
+            border-bottom: 1px solid #edf0f5;
+            white-space: nowrap;
+            font-size: 0.94rem;
+        }
+        .modern-table thead th {
+            background-color: #f9fafb;
+            font-weight: 600;
+            color: #64748b;
+            text-transform: uppercase;
+            font-size: 0.78rem;
+            letter-spacing: 0.03em;
+        }
+        .modern-table tbody tr:hover { background-color: #f3f4f6; }
+
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            color: #ffffff;
+            font-weight: 600;
+        }
+        .status-normal      { background-color: var(--success-color); }
+        .status-late        { background-color: var(--late-color); }
+        .status-logged-out  { background-color: var(--success-color); }
+        .status-not-logged-out {
+            background-color: var(--warning-color);
+            color: #1f2937;
+        }
+        .status-not-logged-in {
+            background-color: var(--danger-color);
+        }
+.btn.btn-info {
+    background: linear-gradient(135deg, #0ea5e9, #0369a1);
+    box-shadow: 0 6px 16px rgba(14, 165, 233, 0.28);
+}
+        /* ---------- Chart ---------- */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            min-height: 280px;
+        }
+        .chart-container canvas {
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+        /* ---------- No Data ---------- */
+        .no-data {
+            text-align: center;
+            padding: 16px;
+            color: var(--secondary-text-color);
+            font-size: 0.98rem;
+        }
+        .no-data.positive {
+            color: var(--success-color);
+            font-weight: 600;
+        }
+
+        /* ---------- Image Modal ---------- */
+        .image-modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            padding-top: 60px;
+            left: 0; top: 0;
+            width: 100%; height: 100%;
+            overflow: auto;
+            background-color: rgba(15, 23, 42, 0.90);
+        }
+        .image-modal-content {
+            margin: auto;
+            display: block;
+            max-width: 90%;
+            max-height: 80vh;
+            border-radius: 12px;
+            box-shadow: 0 0 40px rgba(15, 23, 42, 0.7);
+        }
+        .image-modal-close {
+            position: absolute;
+            top: 15px;
+            right: 25px;
+            color: #fff;
+            font-size: 32px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* ---------- CUSTOM MODALS (บุคคล / พนักงาน) ---------- */
+        .custom-modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 900;
+            padding: 12px;
+        }
+        .custom-modal-overlay.show { display: flex; }
+        .custom-modal-card {
+            max-width: 1100px;
+            width: 100%;
+            max-height: 90vh;
+            overflow: auto;
+            box-shadow: var(--shadow-md);
+            border-radius: 20px;
+            background: var(--white-color);
+        }
+
+        /* ---------- Print Styles ---------- */
+        .print-only { display: none; }
+
+        @media print {
+            body {
+                background: none;
+                color: #000;
+                padding: 0;
+                margin: 0;
+            }
+
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+
+            #print-header h1 {
+                font-size: 20pt;
+                margin-bottom: 4px;
+            }
+            #print-header p {
+                font-size: 12pt;
+                margin: 2px 0;
+            }
+
+            .print-area table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 11pt;
+            }
+            .print-area th,
+            .print-area td {
+                border: 1px solid #333;
+                padding: 6px 8px;
+                text-align: left;
+            }
+            .print-area .status-badge {
+                background: none !important;
+                color: #000 !important;
+                border: none !important;
+                font-weight: normal;
+            }
+
+            body.printing-individual .summary-grid,
+            body.printing-individual .dashboard-layout,
+            body.printing-individual .page-header,
+            body.printing-individual #employee-modal,
+            body.printing-individual #individual-modal {
+                display: none !important;
+            }
+        }
+
+        /* ---------- Responsive ---------- */
+        @media screen and (max-width: 1024px) {
+            .dashboard-layout {
+                grid-template-columns: 1fr;
+            }
+            .sidebar-panel .card { position: static; }
+        }
+
+        @media screen and (max-width: 768px) {
+            .modern-table {
+                border: 0;
+            }
+            .modern-table thead {
+                border: 0;
+                clip: rect(0 0 0 0);
+                height: 1px;
+                margin: -1px;
+                overflow: hidden;
+                padding: 0;
+                position: absolute;
+                width: 1px;
+            }
+            .modern-table tr {
+                display: block;
+                border: 1px solid var(--border-color);
+                border-radius: var(--border-radius);
+                margin-bottom: 12px;
+                box-shadow: var(--shadow-sm);
+                background-color: #ffffff;
+            }
+            .modern-table td {
+                display: block;
+                text-align: right;
+                font-size: 0.95em;
+                border-bottom: 1px dotted var(--border-color);
+                padding: 10px 14px;
+                position: relative;
+                white-space: normal;
+            }
+            .modern-table td:last-child { border-bottom: 0; }
+            .modern-table td::before {
+                content: attr(data-label);
+                float: left;
+                font-weight: 600;
+                color: var(--secondary-text-color);
+                text-align: left;
+            }
+            .modern-table td img {
+                display: block;
+                margin-left: auto;
+            }
+
+            .chart-container { min-height: 260px; }
+            .filters-container {
+                border-radius: 16px;
+                width: 100%;
+                justify-content: center;
+            }
+            .dual-list-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+
+<div class="container">
+
+    <!-- ========== HEADER ========== -->
+    <header class="page-header no-print">
+        <div class="page-header-left">
+            <h1><i class="fas fa-tachometer-alt"></i> แดชบอร์ดรายวัน</h1>
+            <div class="page-header-subtitle">
+                สรุปสถานะการลงเวลาทำงานแบบเรียลไทม์ และค้นหาข้อมูลรายบุคคล
+            </div>
+        </div>
+        <div class="filters-container">
+            <label for="summaryDate" title="เลือกวันที่สรุป"><i class="fas fa-calendar-alt"></i></label>
+            <input type="date" id="summaryDate">
+
+            <button class="btn" type="button" onclick="loadDailySummary()">
+                <i class="fas fa-sync-alt"></i> โหลดข้อมูล
+            </button>
+
+            <button class="btn btn-print" type="button" onclick="printDailyReport()">
+                <i class="fas fa-print"></i> พิมพ์รายวัน
+            </button>
+
+            <button class="btn btn-secondary" type="button" onclick="openIndividualModal()">
+                <i class="fas fa-user-search"></i> ค้นหาบุคคล
+            </button>
+            <button class="btn btn-success" type="button" onclick="openEmployeeModal()">
+                <i class="fas fa-users-cog"></i> จัดการพนักงาน
+            </button>
+            <button class="btn btn-info" type="button" onclick="openRadiusModal()">
+    <i class="fas fa-map-marker-alt"></i> จัดการรัศมี 
+            </button>
+        </div>
+    </header>
+
+    <!-- ========== SUMMARY CARDS ========== -->
+    <section class="summary-grid no-print">
+        <div class="summary-card total">
+            <div class="card-content">
+                <div class="card-sub">ทั้งหมด</div>
+                <h3 id="totalEmployees">0</h3>
+                <p>จำนวนพนักงาน</p>
+            </div>
+            <div class="icon-wrapper"><i class="fas fa-users"></i></div>
+        </div>
+        <div class="summary-card checked-in">
+            <div class="card-content">
+                <div class="card-sub">วันนี้</div>
+                <h3 id="totalCheckedIn">0</h3>
+                <p>เข้างานแล้ว</p>
+            </div>
+            <div class="icon-wrapper"><i class="fas fa-sign-in-alt"></i></div>
+        </div>
+        <div class="summary-card late">
+            <div class="card-content">
+                <div class="card-sub">หลังเวลา 08:30 น.</div>
+                <h3 id="totalLate">0</h3>
+                <p>มาสาย</p>
+            </div>
+            <div class="icon-wrapper"><i class="fas fa-exclamation-triangle"></i></div>
+        </div>
+        <div class="summary-card present">
+            <div class="card-content">
+                <div class="card-sub">ลงเวลาเข้า-ออกครบ</div>
+                <h3 id="totalLoggedOut">0</h3>
+                <p>ลงเวลาครบ</p>
+            </div>
+            <div class="icon-wrapper"><i class="fas fa-user-check"></i></div>
+        </div>
+        <div class="summary-card leave">
+            <div class="card-content">
+                <div class="card-sub">ลงเวลาเข้าแล้ว</div>
+                <h3 id="totalNotLoggedOut">0</h3>
+                <p>ยังไม่ออกงาน</p>
+            </div>
+            <div class="icon-wrapper"><i class="fas fa-user-clock"></i></div>
+        </div>
+        <div class="summary-card absent">
+            <div class="card-content">
+                <div class="card-sub">ไม่มีข้อมูลเข้างาน</div>
+                <h3 id="totalMissingToday">0</h3>
+                <p>ขาด / ไม่ลงเวลา</p>
+            </div>
+            <div class="icon-wrapper"><i class="fas fa-user-times"></i></div>
+        </div>
+        <div class="summary-card onsite">
+            <div class="card-content">
+                <div class="card-sub">ตำแหน่งการทำงาน</div>
+                <h3 id="totalOnSite">0</h3>
+                <p>ทำงานในโรงเรียน</p>
+            </div>
+            <div class="icon-wrapper"><i class="fas fa-building"></i></div>
+        </div>
+        <div class="summary-card offsite">
+            <div class="card-content">
+                <div class="card-sub">ตำแหน่งการทำงาน</div>
+                <h3 id="totalOffSite">0</h3>
+                <p>ทำงานนอกโรงเรียน</p>
+            </div>
+            <div class="icon-wrapper"><i class="fas fa-map-marker-alt"></i></div>
+        </div>
+    </section>
+
+    <!-- ========== MAIN DASHBOARD ========== -->
+    <div class="dashboard-layout no-print">
+        <!-- LEFT: dual list card (ลงเวลา / ไม่ลงเวลา) -->
+        <main class="main-panel">
+            <section id="daily-report-section">
+                <div class="dual-list-grid">
+
+                    <!-- รายละเอียดผู้ที่ลงเวลาปฏิบัติงาน -->
+                    <div class="dual-list-card dual-list-card--checked-in">
+                        <div class="dual-list-card-header">
+                            <div class="dual-list-title">
+                                <i class="fas fa-list-check"></i>
+                                <div>
+                                    <div class="dual-list-title-main">รายละเอียดผู้ที่ลงเวลาปฏิบัติงาน</div>
+                                    <div class="dual-list-title-sub">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="dual-list-filter">
+                                <label for="workTypeFilter">ประเภทงาน:</label>
+                                <select id="workTypeFilter" onchange="filterAndRenderTable()">
+                                    <option value="all">ทั้งหมด</option>
+                                    <option value="ปฎิบัติงานในโรงเรียน">ทำงานในโรงเรียน</option>
+                                    <option value="ปฎิบัติงานนอกโรงเรียน">ทำงานนอกโรงเรียน</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="modern-table">
+                                <thead>
+                                <tr>
+                                    <th>ชื่อ-สกุล</th>
+                                    <th>เวลาเข้า</th>
+                                    <th>สถานะเข้างาน</th>
+                                    <th>รูปเข้า</th>
+                                    <th>เวลาออก</th>
+                                    <th>รูปออก</th>
+                                    <th>ประเภทงาน</th>
+                                    <th>สถานที่</th>
+                                    <th>สถานะ</th>
+                                </tr>
+                                </thead>
+                                <tbody id="dailyAttendanceDetails"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- รายชื่อผู้ที่ไม่ได้ลงเวลา -->
+                    <div class="dual-list-card dual-list-card--missing">
+                        <div class="dual-list-card-header">
+                            <div class="dual-list-title">
+                                <i class="fas fa-user-slash"></i>
+                                <div>
+                                    <div class="dual-list-title-main">รายชื่อผู้ที่ไม่ได้ลงเวลา</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="modern-table">
+                                <thead>
+                                <tr>
+                                    <th>ชื่อ-สกุล</th>
+                                    <th>สถานะ</th>
+                                </tr>
+                                </thead>
+                                <tbody id="missingAttendanceDetails"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+        </main>
+
+        <!-- RIGHT: Chart -->
+        <aside class="sidebar-panel">
+            <section class="card">
+                <h2 class="section-header">
+                    <div class="section-header-title">
+                        <i class="fas fa-chart-pie"></i>
+                        ภาพรวมสถานะวันนี้
+                    </div>
+                </h2>
+                <div class="chart-container">
+                    <canvas id="attendanceStatusChart"></canvas>
+                </div>
+            </section>
+        </aside>
+    </div>
+</div>
+
+<!-- ========== MODAL: ค้นหาข้อมูลรายบุคคล ========== -->
+<div id="individual-modal" class="custom-modal-overlay no-print" onclick="closeIndividualModal(event)">
+    <section class="card custom-modal-card" onclick="event.stopPropagation()">
+        <h1 style="text-align:center;margin-bottom:18px;font-size:1.6rem;">
+            <i class="fas fa-user-search" style="color:var(--primary-color);margin-right:6px;"></i>
+            ค้นหาข้อมูลรายบุคคล
+        </h1>
+
+        <div class="filters-container" style="justify-content:center;border-radius:16px;margin-bottom:10px;">
+            <label for="employeeSelect"><i class="fas fa-user"></i></label>
+            <select id="employeeSelect">
+                <option value="">-- กรุณาเลือกพนักงาน --</option>
+            </select>
+
+            <label for="startDate"><i class="fas fa-calendar-alt"></i></label>
+            <input type="date" id="startDate">
+
+            <label for="endDate"><i class="fas fa-calendar-alt"></i></label>
+            <input type="date" id="endDate">
+
+            <button class="btn" type="button" onclick="loadIndividualData()">
+                <i class="fas fa-search"></i> ค้นหา
+            </button>
+        </div>
+
+        <div id="individualResultsHeaderContainer"
+             style="display:none;margin-top:18px;align-items:center;justify-content:space-between;gap:10px;">
+            <h2 id="individualResultsHeader" style="margin:0;font-size:1.3rem;">
+                <i class="fas fa-history"></i> ผลการค้นหา
+            </h2>
+            <div style="display:flex;gap:8px;align-items:center;">
+                <button class="btn btn-print" type="button" onclick="printIndividualReport()">
+                    <i class="fas fa-print"></i> พิมพ์ผลการค้นหา
+                </button>
+                <button class="btn btn-secondary" type="button" onclick="closeIndividualModal()">
+                    <i class="fas fa-times"></i> ปิด
+                </button>
+            </div>
+        </div>
+
+        <div class="table-responsive" style="margin-top:16px;">
+            <table class="modern-table">
+                <thead>
+                <tr>
+                    <th>วันที่</th>
+                    <th>เวลาเข้า</th>
+                    <th>สถานะเข้างาน</th>
+                    <th>เวลาออก</th>
+                    <th>ประเภทงาน</th>
+                    <th>สถานที่</th>
+                    <th>สถานะ</th>
+                </tr>
+                </thead>
+                <tbody id="individualResults">
+                <tr>
+                    <td colspan="7" class="no-data">
+                        กรุณาเลือกพนักงานและช่วงวันที่เพื่อค้นหาข้อมูล
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<!-- ========== MODAL: จัดการรายชื่อพนักงาน ========== -->
+<div id="employee-modal" class="custom-modal-overlay no-print" onclick="closeEmployeeModal(event)">
+    <section class="card custom-modal-card" onclick="event.stopPropagation()">
+        <h2 class="section-header">
+            <div class="section-header-title">
+                <i class="fas fa-users-cog"></i>
+                จัดการรายชื่อพนักงาน
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+                <button class="btn btn-success" type="button" onclick="addEmployee()">
+                    <i class="fas fa-user-plus"></i> เพิ่มพนักงาน
+                </button>
+                <button class="btn btn-secondary" type="button" onclick="closeEmployeeModal()">
+                    <i class="fas fa-times"></i> ปิด
+                </button>
+            </div>
+        </h2>
+
+        <div class="table-responsive">
+            <table class="modern-table">
+                <thead>
+                <tr>
+                    <th>ชื่อ-สกุล</th>
+                    <th style="text-align:right;">จัดการ</th>
+                </tr>
+                </thead>
+                <tbody id="employeeManagementList">
+                <tr>
+                    <td colspan="2" class="no-data">กำลังโหลดรายชื่อ...</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+<!-- ========== MODAL: จัดการรัศมี (เมตร) ========== -->
+<div id="radius-modal" class="custom-modal-overlay no-print" onclick="closeRadiusModal(event)">
+    <section class="card custom-modal-card" onclick="event.stopPropagation()">
+        <h2 class="section-header">
+            <div class="section-header-title">
+                <i class="fas fa-map-marker-alt"></i>
+                จัดการพิกัดศูนย์และรัศมี (เมตร)
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+                <button class="btn btn-success" type="button" onclick="saveRadiusConfig()">
+                    <i class="fas fa-save"></i> บันทึก
+                </button>
+                <button class="btn btn-danger" type="button" onclick="clearRadiusConfig()">
+                    <i class="fas fa-trash-alt"></i> ล้างค่า
+                </button>
+                <button class="btn btn-secondary" type="button" onclick="closeRadiusModal()">
+                    <i class="fas fa-times"></i> ปิด
+                </button>
+            </div>
+        </h2>
+
+        <div style="display:flex;flex-direction:column;gap:14px;">
+            <div>
+                <label for="radiusCoords" style="font-weight:600;">พิกัดศูนย์ (ละติจูด,ลองจิจูด)</label>
+                <input id="radiusCoords" type="text"
+                       placeholder="เช่น 18.937461,99.212059"
+                       style="width:100%;margin-top:6px;padding:10px 12px;border-radius:10px;border:1px solid #e0e6ed;font-family:'Sarabun',sans-serif;">
+                <small style="color:#6b7280;">
+                    รูปแบบ: ละติจูด,ลองจิจูด (คั่นด้วยเครื่องหมายจุลภาค)
+                </small>
+            </div>
+
+            <div>
+                <label for="radiusValue" style="font-weight:600;">รัศมีที่สามารถลงเวลาได้ (เมตร)</label>
+                <input id="radiusValue" type="number" min="1" step="1"
+                       placeholder="เช่น 1000"
+                       style="width:100%;margin-top:6px;padding:10px 12px;border-radius:10px;border:1px solid #e0e6ed;font-family:'Sarabun',sans-serif;">
+                <small style="color:#6b7280;">
+                    หน่วยเป็น <b>เมตร</b> เช่น 1000 = 1 กิโลเมตร
+                </small>
+            </div>
+        </div>
+    </section>
+</div>
+
+<!-- พื้นที่ใช้ตอนพิมพ์ -->
+<div id="print-header" class="print-only"></div>
+<div id="daily-print-section" class="print-only print-area"></div>
+<div id="individual-print-section" class="print-only print-area"></div>
+
+<!-- Modal แสดงรูปภาพเข้างาน/ออกงาน -->
+<div id="imageModal" class="image-modal" onclick="closeImageModal()">
+    <span class="image-modal-close" onclick="closeImageModal()">×</span>
+    <img class="image-modal-content" id="modalImage">
+</div>
+
+<script>
+    //const GAS_API_URL = "https://script.google.com/macros/s/AKfycby46XMPyPBIXOIeIAUY6CL4iShvFr1aE8y8zj3pml-8W2cdmf2IvFcc_DA69oonlqLP/exec";
+    async function gasCall(action, payload) {
+      const res = await fetch(GAS_API_URL, {
+        method: "POST",
+        body: JSON.stringify({ action, payload: payload || {} })
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || "GAS error");
+      return json.data;
+    }
+
+    const LATE_THRESHOLD = '08:30';
+    let globalDailyData = null;
+    let attendanceChart = null;
+
+    function sortTableByTime(table, timeColIndex) {
+        if (!table || !table.tBodies || !table.tBodies[0]) return;
+        const tbody = table.tBodies[0];
+        const rows = Array.from(tbody.querySelectorAll('tr'));
+
+        const getTimeValue = (row) => {
+            const cell = row.cells[timeColIndex];
+            if (!cell) return Number.MAX_SAFE_INTEGER;
+
+            const text = (cell.textContent || '').trim();
+            if (!text || text === '-' || text.includes('ไม่พบข้อมูล')) {
+                return Number.MAX_SAFE_INTEGER;
+            }
+            const parts = text.split(':').map(Number);
+            if (parts.length >= 2 && !parts.some(isNaN)) {
+                return parts[0] * 60 + parts[1];
+            }
+            return Number.MAX_SAFE_INTEGER;
+        };
+
+        rows.sort((a, b) => getTimeValue(a) - getTimeValue(b));
+        rows.forEach(row => tbody.appendChild(row));
+    }
+
+    function showLoading(message = 'กำลังโหลดข้อมูล...') {
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                title: message,
+                allowOutsideClick: false,
+                background: '#fff',
+                color: '#333',
+                didOpen: () => Swal.showLoading()
+            });
+        }
+    }
+
+    function setInitialDates() {
+        const today = new Date().toLocaleDateString('en-CA');
+        document.getElementById('summaryDate').value = today;
+        document.getElementById('startDate').value = today;
+        document.getElementById('endDate').value = today;
+    }
+
+    async function printDailyReport() {
+        const date = document.getElementById('summaryDate').value || new Date().toISOString().slice(0, 10);
+        const formattedDate = new Date(date).toLocaleDateString('th-TH', {
+            year: 'numeric', month: 'long', day: 'numeric'
+        });
+
+        const tables = document.querySelectorAll('#daily-report-section .table-responsive table');
+        if (!tables.length) {
+            if (typeof Swal !== 'undefined') {
+                Swal.fire('พิมพ์ไม่ได้', 'ไม่พบตารางข้อมูล', 'error');
+            } else {
+                alert('ไม่พบตารางข้อมูล');
+            }
+            return;
+        }
+
+        const t1 = tables[0].cloneNode(true);
+        const t2 = tables[1] ? tables[1].cloneNode(true) : null;
+
+        const prepareTableForPrint = (tbl) => {
+            tbl.style.width = '100%';
+            tbl.style.borderCollapse = 'collapse';
+            tbl.querySelectorAll('th,td').forEach(td => {
+                td.style.border = '1px solid #000';
+                td.style.padding = '6px';
+                td.style.verticalAlign = 'top';
+                td.style.whiteSpace = 'normal';
+                td.style.color = '#000';
+            });
+            tbl.querySelectorAll('.status-badge').forEach(badge => {
+                badge.replaceWith(document.createTextNode(badge.textContent.trim()));
+            });
+            tbl.querySelectorAll('img').forEach(img => {
+                img.style.maxHeight = '70px';
+                img.style.borderRadius = '4px';
+            });
+        };
+
+        prepareTableForPrint(t1);
+        if (t2) prepareTableForPrint(t2);
+
+        sortTableByTime(t1, 1);
+
+        const iframe = document.createElement('iframe');
+        iframe.style.position = 'fixed';
+        iframe.style.right = '0';
+        iframe.style.bottom = '0';
+        iframe.style.width = '0';
+        iframe.style.height = '0';
+        iframe.style.border = '0';
+        document.body.appendChild(iframe);
+
+        const doc = iframe.contentDocument || iframe.contentWindow.document;
+        doc.open();
+        doc.write(`<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>รายงานการลงเวลาประจำวัน</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4 portrait; margin: 15mm; }
+  body { font-family: 'Sarabun', sans-serif; color:#000; }
+  h2 { font-size: 20pt; margin: 0 0 4mm 0; }
+  p  { font-size: 12pt; margin: 0 0 8mm 0; }
+  h3 { font-size: 14pt; margin: 10mm 0 4mm 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 11pt; }
+  th, td { border: 1px solid #000; padding: 6px; vertical-align: top; }
+  img { max-height: 60px; border-radius: 4px; }
+</style>
+</head>
+<body>
+  <h2>รายงานการลงเวลาประจำวัน</h2>
+  <p>ข้อมูล ณ วันที่ ${formattedDate}</p>
+  <h3>รายละเอียดผู้ที่ลงเวลาปฏิบัติงาน</h3>
+</body>
+</html>`);
+        doc.close();
+
+        doc.body.appendChild(t1);
+
+        if (t2) {
+            const h3 = doc.createElement('h3');
+            h3.textContent = 'รายชื่อผู้ที่ไม่ได้ลงเวลา';
+            doc.body.appendChild(h3);
+            doc.body.appendChild(t2);
+        }
+
+        const imgs = Array.from(doc.images);
+        await Promise.all(
+            imgs.map(img => img.complete
+                ? Promise.resolve()
+                : new Promise(res => { img.onload = img.onerror = res; })
+            )
+        );
+
+        iframe.contentWindow.focus();
+        iframe.contentWindow.print();
+        setTimeout(() => document.body.removeChild(iframe), 1500);
+    }
+
+    function printIndividualReport() {
+        const selectElement = document.getElementById('employeeSelect');
+        const employee = selectElement.options[selectElement.selectedIndex]?.text || '';
+        const start = document.getElementById('startDate').value;
+        const end = document.getElementById('endDate').value;
+
+        if (!employee || !start || !end) {
+            if (typeof Swal !== 'undefined') {
+                Swal.fire('ข้อมูลไม่ครบ', 'กรุณาเลือกชื่อพนักงานและช่วงวันที่ให้ครบถ้วน', 'warning');
+            }
+            return;
+        }
+
+        const startDate = new Date(start).toLocaleDateString('th-TH', {
+            day: 'numeric', month: 'short', year: 'numeric'
+        });
+        const endDate = new Date(end).toLocaleDateString('th-TH', {
+            day: 'numeric', month: 'short', year: 'numeric'
+        });
+
+        document.getElementById('print-header').innerHTML =
+            `<h1>รายงานการลงเวลารายบุคคล</h1>
+             <p>คุณ: ${employee}</p>
+             <p>ระหว่างวันที่ ${startDate} ถึง ${endDate}</p>`;
+
+        const tableWrapper = document.querySelector('#individualResults').parentElement.cloneNode(true);
+        const printSection = document.getElementById('individual-print-section');
+        printSection.innerHTML = '';
+        printSection.appendChild(tableWrapper);
+
+        document.body.classList.add('printing-individual');
+        window.print();
+        document.body.classList.remove('printing-individual');
+    }
+
+    async function populateEmployeeDropdown() {
+        showLoading('กำลังโหลดรายชื่อพนักงาน...');
+        try {
+            const names = await gasCall('getEmployeeNames');
+            if (typeof Swal !== 'undefined') Swal.close();
+            const select = document.getElementById('employeeSelect');
+            select.innerHTML = '<option value="">-- กรุณาเลือกพนักงาน --</option>';
+            if (names && names.length > 0) {
+                names.forEach(name => {
+                    const opt = document.createElement('option');
+                    opt.value = name;
+                    opt.textContent = name;
+                    select.appendChild(opt);
+                });
+            }
+            renderEmployeeManagementList(names);
+            loadDailySummary();
+        } catch (error) {
+            if (typeof Swal !== 'undefined') {
+                Swal.fire('เกิดข้อผิดพลาด', `ไม่สามารถโหลดรายชื่อพนักงานได้: ${error.message}`, 'error');
+            } else {
+                alert('ไม่สามารถโหลดรายชื่อพนักงานได้');
+            }
+            renderEmployeeManagementList([]);
+        }
+    }
+
+    function renderEmployeeManagementList(names) {
+        const listBody = document.getElementById('employeeManagementList');
+        if (!names || names.length === 0) {
+            listBody.innerHTML = '<tr><td colspan="2" class="no-data">ยังไม่มีข้อมูลพนักงาน</td></tr>';
+            return;
+        }
+
+        listBody.innerHTML = names.map(name => `
+            <tr>
+                <td data-label="ชื่อ-สกุล">${name}</td>
+                <td data-label="จัดการ" style="text-align:right;">
+                    <button class="btn btn-danger" type="button" onclick="deleteEmployee('${name}')">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    async function addEmployee() {
+        if (typeof Swal === 'undefined') {
+            alert('ไม่สามารถเพิ่มพนักงานได้ (SweetAlert ไม่พร้อมใช้งาน)');
+            return;
+        }
+
+        const { value: newName } = await Swal.fire({
+            title: 'เพิ่มพนักงานใหม่',
+            input: 'text',
+            inputLabel: 'ชื่อ-สกุล',
+            inputPlaceholder: 'กรอกชื่อ-สกุลของพนักงาน',
+            showCancelButton: true,
+            confirmButtonText: 'เพิ่ม',
+            cancelButtonText: 'ยกเลิก',
+            confirmButtonColor: '#22c55e',
+            inputValidator: (value) => !value && 'กรุณากรอกชื่อพนักงาน!'
+        });
+
+        if (newName) {
+            showLoading(`กำลังเพิ่มคุณ ${newName}...`);
+            try {
+                const response = await gasCall('addEmployee', { name: newName });
+                Swal.fire('สำเร็จ!', response.message, 'success');
+                populateEmployeeDropdown();
+            } catch (error) {
+                Swal.fire('เกิดข้อผิดพลาด', error.message, 'error');
+            }
+        }
+    }
+
+    // async function deleteEmployee(name) {
+    //     if (typeof Swal === 'undefined') {
+    //         if (confirm(`คุณแน่ใจหรือไม่ว่าต้องการลบ ${name}?`)) {
+    //             gasCall('deleteEmployee', { name }).then(() => populateEmployeeDropdown()).catch(e => alert(e.message));
+    //         }
+    //         return;
+    //     }
+
+    //     Swal.fire({
+    //         title: 'ยืนยันการลบ',
+    //         html: `คุณแน่ใจหรือไม่ว่าต้องการลบ <b>${name}</b>?<br>การกระทำนี้ไม่สามารถย้อนกลับได้`,
+    //         icon: 'warning',
+    //         showCancelButton: true,
+    //         confirmButtonText: 'ใช่, ลบเลย!',
+    //         cancelButtonText: 'ยกเลิก',
+    //         confirmButtonColor: '#ef4444',
+    //     }).then((result) => {
+    //         if (result.isConfirmed) {
+    //             showLoading(`กำลังลบคุณ ${name}...`);
+    //             try {
+    //                 const response = await gasCall('deleteEmployee', { name });
+    //                 Swal.fire('สำเร็จ!', response.message, 'success');
+    //                 populateEmployeeDropdown();
+    //             } catch (error) {
+    //                 Swal.fire('เกิดข้อผิดพลาด', error.message, 'error');
+    //             }
+    //         }
+    //     });
+    // }
+
+    async function deleteEmployee(name) {
+
+    if (typeof Swal === 'undefined') {
+
+        if (confirm(`คุณแน่ใจหรือไม่ว่าต้องการลบ ${name}?`)) {
+
+            try {
+                await gasCall('deleteEmployee', { name });
+                populateEmployeeDropdown();
+            } catch (e) {
+                alert(e.message);
+            }
+        }
+
+        return;
+    }
+
+    const result = await Swal.fire({
+        title: 'ยืนยันการลบ',
+        html: `คุณแน่ใจหรือไม่ว่าต้องการลบ <b>${name}</b>?<br>การกระทำนี้ไม่สามารถย้อนกลับได้`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'ใช่, ลบเลย!',
+        cancelButtonText: 'ยกเลิก',
+        confirmButtonColor: '#ef4444',
+    });
+
+    if (!result.isConfirmed) return;
+
+    showLoading(`กำลังลบคุณ ${name}...`);
+
+    try {
+
+        const response = await gasCall('deleteEmployee', { name });
+
+        await Swal.fire({
+            title: 'สำเร็จ!',
+            text: response.message,
+            icon: 'success'
+        });
+
+        populateEmployeeDropdown();
+
+    } catch (error) {
+
+        Swal.fire({
+            title: 'เกิดข้อผิดพลาด',
+            text: error.message,
+            icon: 'error'
+        });
+    }
+}
+
+    async function loadDailySummary() {
+        const selectedDate = document.getElementById('summaryDate').value;
+        if (!selectedDate) {
+            if (typeof Swal !== 'undefined') Swal.fire('ข้อผิดพลาด', 'กรุณาเลือกวันที่', 'error');
+            return;
+        }
+
+        showLoading('กำลังโหลดข้อมูลรายวัน...');
+        try {
+            const response = await gasCall('getAttendanceSummaryDaily', { dateString: selectedDate });
+            globalDailyData = response;
+            document.getElementById('workTypeFilter').value = 'all';
+            renderDailyDashboard(globalDailyData);
+            if (typeof Swal !== 'undefined') Swal.close();
+        } catch (error) {
+            if (typeof Swal !== 'undefined') {
+                Swal.fire('เกิดข้อผิดพลาด', `ไม่สามารถโหลดข้อมูลรายวันได้: ${error.message}`, 'error');
+            } else {
+                alert('ไม่สามารถโหลดข้อมูลรายวันได้');
+            }
+        }
+    }
+
+    function filterAndRenderTable() {
+        if (globalDailyData) {
+            renderDailyDashboard(globalDailyData);
+        }
+    }
+
+    function renderDailyDashboard({ summary, details }) {
+        document.getElementById('totalEmployees').textContent = summary.totalEmployees || 0;
+        document.getElementById('totalLoggedOut').textContent = summary.loggedOut || 0;
+        document.getElementById('totalNotLoggedOut').textContent = summary.notLoggedOut || 0;
+        document.getElementById('totalMissingToday').textContent = summary.missing || 0;
+
+        let loggedInUsers = details
+            .filter(emp => emp.status !== 'ไม่ได้ลงเวลา')
+            .sort((a, b) => a.name.localeCompare(b.name, 'th'));
+
+        const missingUsers = details
+            .filter(emp => emp.status === 'ไม่ได้ลงเวลา')
+            .sort((a, b) => a.name.localeCompare(b.name, 'th'));
+
+        let onSiteCount = 0;
+        let offSiteCount = 0;
+        let lateCount = 0;
+
+        loggedInUsers.forEach(emp => {
+            if (emp.locationType === 'ปฎิบัติงานในโรงเรียน') onSiteCount++;
+            else if (emp.locationType === 'ปฎิบัติงานนอกโรงเรียน') offSiteCount++;
+            if (emp.timeIn && emp.timeIn > LATE_THRESHOLD) lateCount++;
+        });
+
+        document.getElementById('totalCheckedIn').textContent = loggedInUsers.length;
+        document.getElementById('totalLate').textContent = lateCount;
+        document.getElementById('totalOnSite').textContent = onSiteCount;
+        document.getElementById('totalOffSite').textContent = offSiteCount;
+
+        const filterValue = document.getElementById('workTypeFilter').value;
+        if (filterValue !== 'all') {
+            loggedInUsers = loggedInUsers.filter(emp => emp.locationType === filterValue);
+        }
+
+        const loggedInTableBody = document.getElementById('dailyAttendanceDetails');
+        loggedInTableBody.innerHTML = loggedInUsers.length === 0
+            ? '<tr><td colspan="9" class="no-data">ไม่พบข้อมูลตามเงื่อนไขที่เลือก</td></tr>'
+            : loggedInUsers.map(entry => {
+                const isLate = entry.timeIn && entry.timeIn > LATE_THRESHOLD;
+                const checkInStatusText = entry.timeIn ? (isLate ? 'สาย' : 'ปกติ') : '-';
+                const checkInStatusBadge = entry.timeIn
+                    ? `<span class="status-badge ${isLate ? 'status-late' : 'status-normal'}">${checkInStatusText}</span>`
+                    : '-';
+
+                let statusClass = 'status-not-logged-in';
+                if (entry.status === 'ออกงานแล้ว') statusClass = 'status-logged-out';
+                else if (entry.status === 'ยังไม่ออกงาน') statusClass = 'status-not-logged-out';
+
+                return `
+                    <tr>
+                        <td data-label="ชื่อ-สกุล">${entry.name}</td>
+                        <td data-label="เวลาเข้า">${entry.timeIn || '-'}</td>
+                        <td data-label="สถานะเข้างาน">${checkInStatusBadge}</td>
+                        <td data-label="รูปเข้า">
+                            ${entry.imageIn
+                                ? `<img src="${entry.imageIn}" alt="รูปเข้า" style="height:50px;border-radius:8px;cursor:pointer;" onclick="showImageModal('${entry.imageIn}')">`
+                                : '-'}
+                        </td>
+                        <td data-label="เวลาออก">${entry.timeOut || '-'}</td>
+                        <td data-label="รูปออก">
+                            ${entry.imageOut
+                                ? `<img src="${entry.imageOut}" alt="รูปออก" style="height:50px;border-radius:8px;cursor:pointer;" onclick="showImageModal('${entry.imageOut}')">`
+                                : '-'}
+                        </td>
+                        <td data-label="ประเภทงาน">${entry.locationType || 'ไม่ระบุ'}</td>
+                        <td data-label="สถานที่">${entry.location || '-'}</td>
+                        <td data-label="สถานะ">
+                            <span class="status-badge ${statusClass}">${entry.status}</span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+        const missingTableBody = document.getElementById('missingAttendanceDetails');
+        missingTableBody.innerHTML = missingUsers.length === 0
+            ? '<tr><td colspan="2" class="no-data positive"><i class="fas fa-check-circle"></i> ทุกคนลงเวลาเรียบร้อย</td></tr>'
+            : missingUsers.map(entry => `
+                <tr>
+                    <td data-label="ชื่อ-สกุล">${entry.name}</td>
+                    <td data-label="สถานะ"><span class="status-badge status-not-logged-in">${entry.status}</span></td>
+                </tr>
+            `).join('');
+
+        renderChart(summary);
+    }
+
+    function renderChart(summary) {
+        const ctx = document.getElementById('attendanceStatusChart').getContext('2d');
+        if (attendanceChart instanceof Chart) {
+            attendanceChart.destroy();
+        }
+
+        const data = [
+            summary.loggedOut || 0,
+            summary.notLoggedOut || 0,
+            summary.missing || 0
+        ];
+
+        attendanceChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['ลงเวลาครบ', 'ยังไม่ออกงาน', 'ขาด/ไม่ลงเวลา'],
+                datasets: [{
+                    data,
+                    backgroundColor: [
+                        'rgba(34, 197, 94, 0.9)',
+                        'rgba(250, 204, 21, 0.9)',
+                        'rgba(248, 113, 113, 0.9)'
+                    ],
+                    hoverBackgroundColor: [
+                        'rgba(22, 163, 74, 1)',
+                        'rgba(234, 179, 8, 1)',
+                        'rgba(239, 68, 68, 1)'
+                    ],
+                    borderColor: '#ffffff',
+                    borderWidth: 2,
+                    hoverOffset: 10
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '70%',
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            font: {
+                                family: "'Sarabun', sans-serif",
+                                size: 13,
+                                weight: '500'
+                            },
+                            color: '#111827',
+                            boxWidth: 16,
+                            padding: 16,
+                            usePointStyle: true,
+                            pointStyle: 'circle'
+                        }
+                    },
+                    tooltip: {
+                        enabled: true,
+                        bodyFont: {
+                            family: "'Sarabun', sans-serif",
+                            size: 13
+                        },
+                        titleFont: {
+                            family: "'Sarabun', sans-serif",
+                            size: 14,
+                            weight: 'bold'
+                        },
+                        backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                        titleColor: '#ffffff',
+                        bodyColor: '#e5e7eb',
+                        borderColor: 'rgba(148, 163, 184, 0.4)',
+                        borderWidth: 1,
+                        cornerRadius: 8,
+                        displayColors: true,
+                        boxPadding: 6
+                    }
+                },
+                animation: {
+                    animateScale: true,
+                    animateRotate: true
+                }
+            }
+        });
+    }
+
+    async function loadIndividualData() {
+        const employeeName = document.getElementById('employeeSelect').value;
+        const startDate = document.getElementById('startDate').value;
+        const endDate = document.getElementById('endDate').value;
+
+        if (!employeeName) {
+            if (typeof Swal !== 'undefined') Swal.fire('ข้อมูลไม่ครบ', 'กรุณาเลือกชื่อพนักงาน', 'warning');
+            return;
+        }
+        if (!startDate || !endDate) {
+            if (typeof Swal !== 'undefined') Swal.fire('ข้อมูลไม่ครบ', 'กรุณาเลือกช่วงวันที่', 'warning');
+            return;
+        }
+
+        showLoading(`กำลังค้นหาข้อมูลของ ${employeeName}...`);
+        try {
+            const results = await gasCall('getIndividualAttendanceData', { employeeName, startDate, endDate });
+            renderIndividualResults(results, employeeName);
+            if (typeof Swal !== 'undefined') Swal.close();
+        } catch (error) {
+            if (typeof Swal !== 'undefined') {
+                Swal.fire('เกิดข้อผิดพลาด', `ไม่สามารถค้นหาข้อมูลได้: ${error.message}`, 'error');
+            } else {
+                alert('ไม่สามารถค้นหาข้อมูลได้');
+            }
+        }
+    }
+
+    function renderIndividualResults(results, employeeName) {
+        const resultsTableBody = document.getElementById('individualResults');
+        const resultsHeaderContainer = document.getElementById('individualResultsHeaderContainer');
+        const resultsHeader = document.getElementById('individualResultsHeader');
+
+        resultsHeader.innerHTML = `<i class="fas fa-history"></i> ผลการค้นหา: ${employeeName}`;
+        resultsHeaderContainer.style.display = (results && results.length > 0) ? 'flex' : 'none';
+
+        if (!results || results.length === 0) {
+            resultsTableBody.innerHTML = '<tr><td colspan="7" class="no-data">ไม่พบข้อมูลในช่วงวันที่ที่เลือก</td></tr>';
+            return;
+        }
+
+        resultsTableBody.innerHTML = results.map(record => {
+            const isLate = record.timeIn && record.timeIn > LATE_THRESHOLD;
+            const checkInStatusText = record.timeIn ? (isLate ? 'สาย' : 'ปกติ') : '-';
+            const checkInStatusBadge = record.timeIn
+                ? `<span class="status-badge ${isLate ? 'status-late' : 'status-normal'}">${checkInStatusText}</span>`
+                : '-';
+
+            let statusClass = 'status-not-logged-in';
+            if (record.status === 'ออกงานแล้ว') statusClass = 'status-logged-out';
+            else if (record.status === 'ยังไม่ออกงาน') statusClass = 'status-not-logged-out';
+
+            return `
+                <tr>
+                    <td data-label="วันที่">${record.date}</td>
+                    <td data-label="เวลาเข้า">${record.timeIn || '-'}</td>
+                    <td data-label="สถานะเข้างาน">${checkInStatusBadge}</td>
+                    <td data-label="เวลาออก">${record.timeOut || '-'}</td>
+                    <td data-label="ประเภทงาน">${record.locationType || 'ไม่ระบุ'}</td>
+                    <td data-label="สถานที่">${record.location || '-'}</td>
+                    <td data-label="สถานะ"><span class="status-badge ${statusClass}">${record.status}</span></td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    function showImageModal(src) {
+        const modal = document.getElementById('imageModal');
+        const modalImg = document.getElementById('modalImage');
+        modal.style.display = 'block';
+        modalImg.src = src;
+    }
+    function closeImageModal() {
+        document.getElementById('imageModal').style.display = 'none';
+    }
+
+    function openIndividualModal() {
+        document.getElementById('individual-modal').classList.add('show');
+    }
+    function closeIndividualModal(event) {
+        if (event) event.stopPropagation();
+        document.getElementById('individual-modal').classList.remove('show');
+    }
+
+    function openEmployeeModal() {
+        document.getElementById('employee-modal').classList.add('show');
+    }
+    function closeEmployeeModal(event) {
+        if (event) event.stopPropagation();
+        document.getElementById('employee-modal').classList.remove('show');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        setInitialDates();
+        populateEmployeeDropdown();
+    });
+    // === ฟังก์ชันเปิด/ปิด Modal รัศมี ===
+function openRadiusModal() {
+    document.getElementById('radius-modal').classList.add('show');
+    loadRadiusConfig();
+}
+
+function closeRadiusModal(event) {
+    if (event) event.stopPropagation();
+    document.getElementById('radius-modal').classList.remove('show');
+}
+
+// === โหลดค่าพิกัดและรัศมีจากชีต 'รัศมี' มาแสดงในฟอร์ม ===
+function loadRadiusConfig() {
+    showLoading('กำลังโหลดข้อมูลรัศมี...');
+    gasCall('getLocationConfig').then(data => {
+        if (typeof Swal !== 'undefined') Swal.close();
+        document.getElementById('radiusCoords').value = data.coords || '';
+        document.getElementById('radiusValue').value = data.radius !== '' ? data.radius : '';
+    }).catch(error => {
+        if (typeof Swal !== 'undefined') {
+            Swal.fire('เกิดข้อผิดพลาด', `ไม่สามารถโหลดข้อมูลรัศมีได้: ${error.message}`, 'error');
+        } else {
+            alert('ไม่สามารถโหลดข้อมูลรัศมีได้');
+        }
+    });
+}
+
+// === บันทึกค่าพิกัดและรัศมีกลับไปยังชีต ===
+function saveRadiusConfig() {
+    const coords = document.getElementById('radiusCoords').value.trim();
+    const radius = document.getElementById('radiusValue').value.trim();
+
+    if (!coords || !radius) {
+        if (typeof Swal !== 'undefined') {
+            Swal.fire('ข้อมูลไม่ครบ', 'กรุณากรอกพิกัดและรัศมีให้ครบถ้วน', 'warning');
+        } else {
+            alert('กรุณากรอกพิกัดและรัศมีให้ครบถ้วน');
+        }
+        return;
+    }
+
+    showLoading('กำลังบันทึกข้อมูลรัศมี...');
+    gasCall('saveLocationConfig', { coords, radius }).then(res => {
+        if (typeof Swal !== 'undefined') {
+            Swal.fire('สำเร็จ!', res.message, 'success');
+        } else {
+            alert(res.message);
+        }
+    }).catch(error => {
+        if (typeof Swal !== 'undefined') {
+            Swal.fire('เกิดข้อผิดพลาด', error.message, 'error');
+        } else {
+            alert(error.message);
+        }
+    });
+}
+
+// === ล้างค่าพิกัดและรัศมี ===
+function clearRadiusConfig() {
+    if (typeof Swal !== 'undefined') {
+        Swal.fire({
+            title: 'ยืนยันการล้างค่า',
+            text: 'ต้องการล้างค่าพิกัดและรัศมีทั้งหมดหรือไม่?',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'ใช่, ล้างค่า',
+            cancelButtonText: 'ยกเลิก',
+            confirmButtonColor: '#ef4444'
+        }).then(result => {
+            if (result.isConfirmed) {
+                showLoading('กำลังล้างค่าพิกัดและรัศมี...');
+                gasCall('clearLocationConfig').then(res => {
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire('สำเร็จ!', res.message, 'success');
+                    } else {
+                        alert(res.message);
+                    }
+                    document.getElementById('radiusCoords').value = '';
+                    document.getElementById('radiusValue').value = '';
+                }).catch(error => {
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire('เกิดข้อผิดพลาด', error.message, 'error');
+                    } else {
+                        alert(error.message);
+                    }
+                });
+            }
+        });
+    } else {
+        if (!confirm('ต้องการล้างค่าพิกัดและรัศมีทั้งหมดหรือไม่?')) return;
+        gasCall('clearLocationConfig').then(() => { document.getElementById('radiusCoords').value = ''; document.getElementById('radiusValue').value = ''; alert('ล้างค่าพิกัดและรัศมีเรียบร้อยแล้ว'); }).catch(e => alert(e.message));
+    }
+}
+
+</script>
+
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    /* ===== DOM Refs ===== */
+    //const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const context = canvas.getContext('2d');
+    const snapButton = document.getElementById('snap');
+    const submitButton = document.getElementById('submit');
+    const retakeButton = document.getElementById('retake');
+    const switchCameraButton = document.getElementById('switchCamera');
+    const nameSelect = document.getElementById('name');
+    const modeInButton = document.getElementById('mode-in');
+    const modeOutButton = document.getElementById('mode-out');
+    const locationSection = document.getElementById('locationSection');
+    const locationButtons = document.querySelectorAll('.location-button');
+    const loadingSpinner = document.getElementById('loadingSpinner');
+    const currentTimeDisplay = document.getElementById('current-time-large');
+    const currentDateDisplay = document.getElementById('current-date-small');
+    const infoDateDisplay = document.getElementById('infoDate');
+    const mainAppContainer = document.getElementById('mainAppContainer');
+    const dataTableContainer = document.getElementById('dataTableContainer');
+
+    /* Name picker */
+    const nameSearchInput = document.getElementById('nameSearch');
+    const nameDropdown    = document.getElementById('nameDropdown');
+    const quickChips      = document.getElementById('quickChips');
+
+    let currentStream;
+    let currentFacing = 'user';   // เพิ่มสถานะกล้องหน้า/หลัง
+    let selectedMode = '';
+    let selectedLocation = '';
+    let imageCaptured = false;
+    let latitude = null;
+    let longitude = null;
+
+    let EMPLOYEES = [];
+    let filtered = [];
+    let activeIndex = -1;
+    const LS_FAV = 'namepicker_favorites';
+    const LS_RECENT = 'namepicker_recent';
+    const MAX_RECENT = 3;
+
+    /* ===== Utils ===== */
+    function showSpinner() {
+      loadingSpinner.classList.add("show");
+    }
+    function hideSpinner() {
+      loadingSpinner.classList.remove("show");
+    }
+
+
+    //----------------------------------------------------
+
+    async function initializeCamera() {
+      try {
+        if (currentStream) {
+          currentStream.getTracks().forEach(track => track.stop());
+        }
+        currentStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: currentFacing }
+        });
+        video.srcObject = currentStream;
+        video.style.display = 'block';
+        canvas.style.display = 'none';
+        snapButton.style.display = 'inline-flex';
+        retakeButton.style.display = 'none';
+        imageCaptured = false;
+      } catch (err) {
+        Swal.fire({
+          icon: 'error',
+          title: 'ไม่สามารถเปิดกล้องได้!',
+          text: 'โปรดตรวจสอบการอนุญาตใช้งานกล้อง: ' + err.message
+        });
+      }
+    }
+
+    // ปุ่มสลับกล้อง หน้า/หลัง
+    switchCameraButton.addEventListener('click', () => {
+      currentFacing = currentFacing === 'user' ? 'environment' : 'user';
+      initializeCamera();
+    });
+
+    function updateDateTime() {
+      const now = new Date();
+      const dateOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+      const timeOptions = { hour: '2-digit', minute: '2-digit', second: '2-digit' };
+      const formattedDate = now.toLocaleDateString('th-TH', dateOptions);
+      const formattedTime = now.toLocaleTimeString('th-TH', timeOptions);
+      currentTimeDisplay.textContent = formattedTime;
+      currentDateDisplay.textContent = formattedDate;
+      infoDateDisplay.textContent = formattedDate;
+    }
+
+    function getGeoLocation() {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          pos => {
+            latitude = pos.coords.latitude;
+            longitude = pos.coords.longitude;
+            document.getElementById('lat').textContent = latitude.toFixed(6);
+            document.getElementById('lng').textContent = longitude.toFixed(6);
+          },
+          err => {
+            document.getElementById('lat').textContent = 'ไม่สามารถระบุ';
+            document.getElementById('lng').textContent = 'ตำแหน่งได้';
+            Swal.fire({
+              icon: 'warning',
+              title: 'ไม่พบตำแหน่ง',
+              text: 'ไม่สามารถเข้าถึงข้อมูล GPS ได้ โปรดอนุญาตการเข้าถึงตำแหน่ง'
+            });
+          },
+          { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+        );
+      }
+    }
+
+    /* ===== Mode / Location ===== */
+    function setActiveModeButton(mode) {
+      modeInButton.classList.toggle('active', mode === 'in');
+      modeOutButton.classList.toggle('active', mode === 'out');
+      selectedMode = mode;
+      if (mode) {
+        locationSection.classList.remove('hidden');
+      } else {
+        locationSection.classList.add('hidden');
+      }
+    }
+
+    modeInButton.addEventListener('click', () => setActiveModeButton('in'));
+    modeOutButton.addEventListener('click', () => setActiveModeButton('out'));
+
+    locationButtons.forEach(button => {
+      button.addEventListener('click', () => {
+        locationButtons.forEach(btn => btn.classList.remove('selected'));
+        button.classList.add('selected');
+        selectedLocation = button.dataset.value;
+      });
+    });
+
+    /* ===== Camera capture ===== */
+    snapButton.addEventListener('click', () => {
+      if (!video.videoWidth || !video.videoHeight) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'ยังไม่พบสัญญาณกล้อง',
+          text: 'กรุณารอสักครู่แล้วลองถ่ายอีกครั้ง'
+        });
+        return;
+      }
+
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+
+      // mirror
+      context.translate(canvas.width, 0);
+      context.scale(-1, 1);
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      context.setTransform(1, 0, 0, 1, 0, 0);
+
+      video.style.display = 'none';
+      canvas.style.display = 'block';
+      imageCaptured = true;
+      retakeButton.style.display = 'inline-flex';
+      snapButton.style.display = 'none';
+    });
+
+    retakeButton.addEventListener('click', () => {
+      video.style.display = 'block';
+      canvas.style.display = 'none';
+      imageCaptured = false;
+      retakeButton.style.display = 'none';
+      snapButton.style.display = 'inline-flex';
+    });
+
+    /* ===== Submit ===== */
+    submitButton.addEventListener('click', () => {
+      if (!selectedMode) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'ยังไม่สมบูรณ์',
+          text: 'กรุณาเลือกโหมด "เข้างาน" หรือ "ออกงาน" ก่อน'
+        });
+        return;
+      }
+      if (!nameSelect.value) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'ยังไม่สมบูรณ์',
+          text: 'กรุณาเลือกชื่อ-สกุลของคุณ'
+        });
+        return;
+      }
+      if (selectedMode === 'in' && !selectedLocation) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'ยังไม่สมบูรณ์',
+          text: 'กรุณาเลือกสถานที่ปฏิบัติงาน'
+        });
+        return;
+      }
+      if (!imageCaptured) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'กรุณาถ่ายภาพก่อน',
+          text: 'โปรดถ่ายภาพเพื่อยืนยันตัวตนก่อนทำการบันทึกเวลา'
+        });
+        return;
+      }
+      if (latitude === null || longitude === null) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'ไม่พบพิกัด',
+          text: 'ระบบกำลังรอข้อมูลตำแหน่ง GPS โปรดรอสักครู่หรือตรวจสอบการอนุญาต'
+        });
+        return;
+      }
+
+      showSpinner();
+      const formData = {
+        name: nameSelect.value,
+        mode: selectedMode,
+        locationType: selectedLocation,
+        latitude: latitude,
+        longitude: longitude,
+        imageBase64: canvas.toDataURL('image/jpeg', 0.8),
+        imageType: 'image/jpeg',
+        imageName: `time_log_${Date.now()}.jpg`
+      };
+
+      // ส่งผ่าน GAS API
+      gasCall('uploadImageAndSave', formData).then(res => {
+        hideSpinner();
+        if (typeof res === 'string' && res.startsWith('✅')) {
+          Swal.fire({ icon: 'success', title: 'บันทึกสำเร็จ!', text: res, showConfirmButton: false, timer: 2500 });
+          resetForm();
+        } else {
+          Swal.fire({ icon: 'error', title: 'บันทึกไม่สำเร็จ', text: res || 'ไม่ทราบสาเหตุ' });
+        }
+      }).catch(err => {
+        hideSpinner();
+        Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด!', text: err.message });
+      });
+    });
+
+    function resetForm() {
+      video.style.display = 'block';
+      canvas.style.display = 'none';
+      retakeButton.style.display = 'none';
+      snapButton.style.display = 'inline-flex';
+
+      nameSelect.value = "";
+      nameSearchInput.value = "";
+      nameDropdown.style.display = 'none';
+
+      locationButtons.forEach(btn => btn.classList.remove('selected'));
+      selectedLocation = '';
+      setActiveModeButton('');
+      imageCaptured = false;
+
+      initializeCamera();
+      getGeoLocation();
+    }
+
+    function toggleContent() {
+      const isMainVisible = mainAppContainer.style.display !== 'none';
+      mainAppContainer.style.display = isMainVisible ? 'none' : 'grid';
+      dataTableContainer.style.display = isMainVisible ? 'block' : 'none';
+    }
+
+    /* ===== Admin Auth ===== */
+    function verifyAdminCode() {
+      Swal.fire({
+        title: 'กรอกรหัสผู้ดูแลระบบ',
+        input: 'password',
+        inputPlaceholder: 'พิมพ์รหัสผ่านที่นี่',
+        showCancelButton: true,
+        confirmButtonText: 'ยืนยัน',
+        cancelButtonText: 'ยกเลิก',
+        preConfirm: (inputCode) => {
+          if (!inputCode) {
+            Swal.showValidationMessage('กรุณากรอกรหัสผ่าน');
+            return false;
+          }
+          showSpinner();
+          return new Promise((resolve) => {
+            gasCall('getAdminCode').then(storedCode => {
+                  hideSpinner();
+                  if (inputCode === storedCode) {
+                    resolve(true);
+                  } else {
+                    Swal.showValidationMessage('รหัสผ่านไม่ถูกต้อง');
+                    resolve(false);
+                  }
+                }).catch(err => {
+                  hideSpinner();
+                  Swal.showValidationMessage('เกิดข้อผิดพลาด: ' + err.message);
+                  resolve(false);
+                });
+                // (ลบ else block เก่าออก)
+                if (false) {
+            } else {
+              hideSpinner();
+              if (inputCode === '1') {
+                resolve(true);
+              } else {
+                Swal.showValidationMessage('รหัสผ่านไม่ถูกต้อง (โหมดจำลอง)');
+                resolve(false);
+              }
+            }
+          });
+        }
+      }).then(result => {
+        if (result.isConfirmed) {
+          toggleContent();
+        }
+      });
+    }
+
+    function logoutAdmin() {
+      Swal.fire({
+        icon: 'info',
+        title: 'ออกจากระบบเรียบร้อย',
+        text: 'คุณได้ออกจากหน้าแสดงข้อมูลแล้ว',
+        confirmButtonText: 'ตกลง'
+      }).then(() => {
+        dataTableContainer.style.display = 'none';
+        mainAppContainer.style.display = 'grid';
+      });
+    }
+
+    /* ===== Name Picker Logic ===== */
+    const debounce = (fn, ms = 200) => {
+      let t;
+      return (...a) => {
+        clearTimeout(t);
+        t = setTimeout(() => fn(...a), ms);
+      };
+    };
+    const norm = s => (s || '').toString().toLowerCase().trim();
+
+    function highlight(text, query) {
+      if (!query) return text;
+      const q = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const re = new RegExp(`(${q})`, 'ig');
+      return text.replace(re, '<mark>$1</mark>');
+    }
+
+    function getFav() {
+      try { return JSON.parse(localStorage.getItem(LS_FAV) || '[]'); }
+      catch (e) { return []; }
+    }
+    function setFav(arr) {
+      localStorage.setItem(LS_FAV, JSON.stringify(arr));
+    }
+    function getRecent() {
+      try { return JSON.parse(localStorage.getItem(LS_RECENT) || '[]'); }
+      catch (e) { return []; }
+    }
+
+    // ปุ่มล้างรายชื่อล่าสุด
+    function clearRecent() {
+      localStorage.removeItem(LS_RECENT);
+      renderChips();
+    }
+
+    function pushRecent(name) {
+      let r = getRecent().filter(x => x !== name);
+      r.unshift(name);
+      if (r.length > MAX_RECENT) r = r.slice(0, MAX_RECENT);
+      localStorage.setItem(LS_RECENT, JSON.stringify(r));
+    }
+
+    function renderChips() {
+      const fav = getFav();
+      const rec = getRecent();
+      quickChips.innerHTML = '';
+
+      if (fav.length) {
+        const tag = document.createElement('span');
+        tag.className = 'text-muted me-2';
+        tag.textContent = 'รายการโปรด:';
+        quickChips.appendChild(tag);
+        fav.forEach(n => addChip(n));
+      }
+      if (rec.length) {
+        const sep = document.createElement('span');
+        sep.className = 'text-muted ms-3 me-2';
+        sep.textContent = 'รายชื่อล่าสุดที่ใช้:';
+        quickChips.appendChild(sep);
+
+        // ปุ่มล้าง
+const clearBtn = document.createElement('button');
+clearBtn.type = 'button';
+clearBtn.className = 'btn btn-link btn-sm p-0 me-2';
+clearBtn.innerHTML = '<i class="fa fa-trash"></i>'; 
+clearBtn.onclick = clearRecent;
+quickChips.appendChild(clearBtn);
+rec.forEach(n => addChip(n));
+      }
+
+      function addChip(name) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'chip';
+        b.textContent = name;
+        b.onclick = () => selectEmployee(name);
+        quickChips.appendChild(b);
+      }
+    }
+
+    function selectEmployee(name) {
+      nameSelect.value = name;
+      nameSearchInput.value = name;
+      if (name) pushRecent(name);
+      renderChips();
+      hideDropdown();
+    }
+
+    function togglePin(name, btn) {
+      const fav = getFav();
+      const idx = fav.indexOf(name);
+      if (idx > -1) {
+        fav.splice(idx, 1);
+        btn.classList.remove('pinned');
+      } else {
+        fav.push(name);
+        btn.classList.add('pinned');
+      }
+      setFav(fav);
+      renderChips();
+    }
+
+    function renderDropdown(list, query) {
+      nameDropdown.innerHTML = '';
+      if (!list.length) {
+        const empty = document.createElement('div');
+        empty.className = 'dropdown-item text-muted';
+        empty.textContent = 'ไม่พบรายชื่อที่ตรง';
+        nameDropdown.appendChild(empty);
+      } else {
+        const fav = getFav();
+        list.forEach((n, i) => {
+          const item = document.createElement('div');
+          item.className = 'item';
+          item.setAttribute('role', 'button');
+          item.innerHTML = `
+            <i class="fa-regular fa-user"></i>
+            <div class="flex-1">
+              <div class="name">${highlight(n, query)}</div>
+            </div>
+            <button class="pin-btn ${fav.includes(n) ? 'pinned' : ''}" title="ปักหมุด">
+              <i class="fa-solid fa-star"></i>
+            </button>
+          `;
+          item.addEventListener('click', (e) => {
+            if (e.target.closest('.pin-btn')) return;
+            selectEmployee(n);
+          });
+          item.querySelector('.pin-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            togglePin(n, e.currentTarget);
+          });
+          nameDropdown.appendChild(item);
+        });
+      }
+      showDropdown();
+      activeIndex = -1;
+      updateActiveItem();
+    }
+
+    function showDropdown() {
+      nameDropdown.style.display = 'block';
+    }
+    function hideDropdown() {
+      nameDropdown.style.display = 'none';
+      activeIndex = -1;
+      updateActiveItem();
+    }
+
+    function updateActiveItem() {
+      [...nameDropdown.querySelectorAll('.item')].forEach((el, idx) => {
+        el.classList.toggle('active', idx === activeIndex);
+      });
+    }
+
+    const filterNames = debounce((q) => {
+      const qq = norm(q);
+      if (!qq) {
+        filtered = EMPLOYEES.slice(0, 50);
+      } else {
+        filtered = EMPLOYEES.filter(n => norm(n).includes(qq)).slice(0, 100);
+      }
+      renderDropdown(filtered, q);
+    }, 200);
+
+    nameSearchInput.addEventListener('input', e => filterNames(e.target.value));
+    nameSearchInput.addEventListener('focus', () => {
+      filterNames(nameSearchInput.value);
+      showDropdown();
+    });
+
+    nameSearchInput.addEventListener('keydown', (e) => {
+      const items = nameDropdown.querySelectorAll('.item');
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (items.length) {
+          activeIndex = Math.min(items.length - 1, activeIndex + 1);
+          updateActiveItem();
+          items[activeIndex]?.scrollIntoView({ block: 'nearest' });
+        }
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (items.length) {
+          activeIndex = Math.max(0, activeIndex - 1);
+          updateActiveItem();
+          items[activeIndex]?.scrollIntoView({ block: 'nearest' });
+        }
+      } else if (e.key === 'Enter') {
+        if (activeIndex > -1 && filtered[activeIndex]) {
+          e.preventDefault();
+          selectEmployee(filtered[activeIndex]);
+        }
+      } else if (e.key === 'Escape') {
+        hideDropdown();
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#nameDropdown') && !e.target.closest('#nameSearch')) {
+        hideDropdown();
+      }
+    });
+
+    /* ดึงรายชื่อจาก Apps Script (หรือโหมดจำลอง) */
+    async function populateEmployeeNamesEnhanced() {
+      try {
+        const names = await gasCall('getEmployeeNames');
+        if (Array.isArray(names)) {
+          EMPLOYEES = names.filter(Boolean);
+          nameSelect.innerHTML = '<option value="" disabled selected>-- กรุณาเลือก --</option>';
+          EMPLOYEES.forEach(n => {
+            const opt = document.createElement('option');
+            opt.value = n;
+            opt.textContent = n;
+            nameSelect.appendChild(opt);
+          });
+          renderChips();
+        }
+      } catch (e) {
+        console.warn('โหลดรายชื่อไม่สำเร็จ:', e.message);
+      }
+    }
+
+    window.populateEmployeeNames = populateEmployeeNamesEnhanced;
+
+    /* ===== Lifecycle ===== */
+    document.addEventListener('DOMContentLoaded', () => {
+      initializeCamera();
+      updateDateTime();
+      setInterval(updateDateTime, 1000);
+      getGeoLocation();
+      populateEmployeeNamesEnhanced();
+    });
+
+    window.verifyAdminCode = verifyAdminCode;
+    window.logoutAdmin = logoutAdmin;
+  </script>
+
+  <footer style="position: fixed; bottom: 0; left: 0; right: 0; width: 100%; margin-top: 100%;" class="bg-body-tertiary text-center">
+  <!-- Grid container -->
+  <div class="container-fluid p-4 pb-0">
+    <div class="mb-2">
+  <p class="mb-2">พัฒนาโดย : <strong>ครูณัฎฐชัย มาตา</strong></p>
+    <!-- Social Icons -->
+  </div>
+</footer>
+</body>
+</html>
